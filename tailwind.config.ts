@@ -12,6 +12,13 @@ const config: Config = {
           cream: "#F5F3E8",
           ink: "#171811",
         },
+        kaarya: {
+          yellow: "#FFE500",
+          black: "#000000",
+          white: "#FFFFFF",
+          cream: "#F5F3E8",
+          purple: "#5B5FFF",
+        },
         primary: "#FFE500",
       },
       borderWidth: {
@@ -28,7 +35,17 @@ const config: Config = {
       },
       fontFamily: {
         grotesk: ["Space Grotesk", "system-ui", "sans-serif"],
-        inter: ["Inter", "system-ui", "sans-serif"],
+        inter: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        archivo: ["var(--font-archivo)", "Archivo Black", "sans-serif"],
+      },
+      animation: {
+        marquee: "marquee 30s linear infinite",
+      },
+      keyframes: {
+        marquee: {
+          "0%": { transform: "translateX(0)" },
+          "100%": { transform: "translateX(-50%)" },
+        },
       },
     },
   },
