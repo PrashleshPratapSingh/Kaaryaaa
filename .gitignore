@@ -1,0 +1,8 @@
+# KaarYA web does not use PNPM — npm only
+node_modules/
+.next/
+out/
+dist/
+.env
+.env.local
+.env*.local
