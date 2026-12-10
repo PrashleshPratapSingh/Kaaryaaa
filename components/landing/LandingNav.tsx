@@ -1,10 +1,69 @@
 "use client";
 
+import { useUser, UserButton } from "@clerk/nextjs";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
-export function LandingNav() {
+const desktopLinkClass =
+  "font-bold uppercase text-sm hover:text-kaarya-purple transition-colors";
+
+function SignedInLinks() {
+  const { isLoaded, user } = useUser();
+  if (!isLoaded || !user) {
+    return (
+      <a href="/sign-in" className={desktopLinkClass}>
+        Sign in
+      </a>
+    );
+  }
+  return (
+    <>
+      <a href="/dashboard/posted" className={desktopLinkClass}>
+        Dashboard
+      </a>
+      <a href="/profile" className={desktopLinkClass}>
+        My profile
+      </a>
+      <UserButton />
+    </>
+  );
+}
+
+function MobileSignedInLink({ onClose }: { onClose: () => void }) {
+  const { isLoaded, user } = useUser();
+  if (!isLoaded || !user) {
+    return (
+      <a
+        href="/sign-in"
+        onClick={onClose}
+        className="text-xl uppercase border-b-2 border-black pb-2"
+      >
+        Sign in
+      </a>
+    );
+  }
+  return (
+    <>
+      <a
+        href="/dashboard/posted"
+        onClick={onClose}
+        className="text-xl uppercase border-b-2 border-black pb-2"
+      >
+        Dashboard
+      </a>
+      <a
+        href="/profile"
+        onClick={onClose}
+        className="text-xl uppercase border-b-2 border-black pb-2"
+      >
+        My profile
+      </a>
+    </>
+  );
+}
+
+export function LandingNav({ clerkEnabled = false }: { clerkEnabled?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -20,24 +79,19 @@ export function LandingNav() {
         </div>
 
         <div className="hidden md:flex items-center gap-8">
-          <a
-            href="#features"
-            className="font-bold uppercase text-sm hover:text-kaarya-purple transition-colors"
-          >
+          <a href="#features" className={desktopLinkClass}>
             Features
           </a>
-          <a
-            href="#how-it-works"
-            className="font-bold uppercase text-sm hover:text-kaarya-purple transition-colors"
-          >
+          <a href="#how-it-works" className={desktopLinkClass}>
             How it works
           </a>
-          <a
-            href="/sign-in"
-            className="font-bold uppercase text-sm hover:text-kaarya-purple transition-colors"
-          >
-            Sign in
-          </a>
+          {clerkEnabled ? (
+            <SignedInLinks />
+          ) : (
+            <a href="/sign-in" className={desktopLinkClass}>
+              Sign in
+            </a>
+          )}
         </div>
 
         <button
@@ -72,13 +126,17 @@ export function LandingNav() {
             >
               How it works
             </a>
-            <a
-              href="/sign-in"
-              onClick={() => setOpen(false)}
-              className="text-xl uppercase border-b-2 border-black pb-2"
-            >
-              Sign in
-            </a>
+            {clerkEnabled ? (
+              <MobileSignedInLink onClose={() => setOpen(false)} />
+            ) : (
+              <a
+                href="/sign-in"
+                onClick={() => setOpen(false)}
+                className="text-xl uppercase border-b-2 border-black pb-2"
+              >
+                Sign in
+              </a>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

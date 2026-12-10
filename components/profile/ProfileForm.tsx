@@ -29,6 +29,7 @@ export function ProfileForm() {
   const [portfolio, setPortfolio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
   const [ok, setOk] = useState(false);
 
@@ -56,6 +57,33 @@ export function ProfileForm() {
       cancelled = true;
     };
   }, []);
+
+  async function onAvatarFile(file: File | null) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMsg("Please choose an image file");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMsg("Image must be 5MB or smaller");
+      return;
+    }
+    setUploading(true);
+    setMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/uploads/avatar", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(errText(data, "Photo upload failed"));
+      setAvatarUrl(data.url as string);
+      setOk(false);
+    } catch (err: unknown) {
+      setMsg(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -155,11 +183,20 @@ export function ProfileForm() {
       </div>
       <div>
         <label htmlFor="profile-avatar" className={labelClass}>
-          Photo URL (optional)
+          Photo (upload, or paste URL below)
         </label>
-        <div className="mt-1 flex items-center gap-3">
+        <input
+          id="profile-avatar-file"
+          type="file"
+          accept="image/*"
+          disabled={uploading}
+          onChange={(e) => onAvatarFile(e.target.files?.[0] ?? null)}
+          className="brutal-input mt-1 w-full px-4 py-3 font-medium outline-none"
+        />
+        {uploading && <p className="mt-1 text-sm font-bold">Uploading photo…</p>}
+        <div className="mt-2 flex items-center gap-3">
           {avatarUrl.trim().startsWith("http") && (
-            // plain img: user-supplied URL
+            // plain img: uploaded Storage URL or user-supplied URL
             <img
               src={avatarUrl.trim()}
               alt=""
@@ -184,7 +221,7 @@ export function ProfileForm() {
       )}
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || uploading}
         className="brutal-btn self-start rounded-xl bg-black px-6 py-3 font-bold text-white disabled:opacity-50"
       >
         {loading ? "Saving…" : "Save profile"}

@@ -13,6 +13,7 @@ export const gigSchema = z.object({
   description: z.string().min(20, "Add deliverables, size, refs").max(5000),
   skills: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
   photos: z.array(z.string().url().max(1000)).max(4).default([]),
+  reference_links: z.array(z.string().url().max(1000)).max(6).default([]),
 });
 
 export const applicationSchema = z.object({
@@ -20,6 +21,10 @@ export const applicationSchema = z.object({
   message: z.string().trim().min(10).max(2000),
   bid: z.coerce.number().int().min(100).max(100000),
   days: z.coerce.number().int().min(1).max(60),
+});
+
+export const applicationActionSchema = z.object({
+  action: z.enum(["reject"]),
 });
 
 export const createOrderSchema = z.object({

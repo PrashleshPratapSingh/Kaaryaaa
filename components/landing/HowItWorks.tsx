@@ -16,7 +16,7 @@ const steps = [
   {
     step: "03",
     title: "Do the Work",
-    desc: "Use high-context chat to coordinate and deliver via the built-in tracking.",
+    desc: "Coordinate directly with your counterparty and deliver via tracked links.",
   },
   {
     step: "04",

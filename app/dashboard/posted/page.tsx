@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { Header } from "@/components/Header";
 import { EscrowActions } from "@/components/EscrowActions";
 import { CancelGigButton } from "@/components/dashboard/CancelGigButton";
+import { RejectButton } from "@/components/dashboard/RejectButton";
 import { ReviewForm } from "@/components/dashboard/ReviewForm";
+import { RevisionForm } from "@/components/dashboard/RevisionForm";
 import { createServerClient } from "@/lib/supabase-server";
 
 function formatDate(value?: string | null): string {
@@ -62,7 +64,7 @@ export default async function DashboardPostedPage() {
   if (doerIds.length) {
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("clerk_id,name,college,skills,rating_avg,rating_count,gigs_done,avatar_url")
+      .select("clerk_id,name,college,skills,email,rating_avg,rating_count,gigs_done,avatar_url")
       .in("clerk_id", doerIds);
     doersById = Object.fromEntries((profiles ?? []).map((p: any) => [p.clerk_id, p]));
   }
@@ -123,6 +125,7 @@ export default async function DashboardPostedPage() {
                   {gig.status === "revision_requested" && gig.revision_note && (
                     <p className="mt-3 font-bold">Revision requested: {gig.revision_note}</p>
                   )}
+                  {gig.status === "delivered" && <RevisionForm gigId={gig.id} />}
 
                   {gigApps.length === 0 ? (
                     <p className="mt-4 font-medium">No applications yet.</p>
@@ -154,7 +157,17 @@ export default async function DashboardPostedPage() {
                                 Skills: {doer.skills.join(", ")}
                               </p>
                             )}
-                            <div className="mt-3">
+                            {order &&
+                              ["funded", "released"].includes(order.status) &&
+                              doer?.email && (
+                                <p className="mt-1 font-bold">
+                                  Contact:{" "}
+                                  <a className="underline" href={`mailto:${doer.email}`}>
+                                    {doer.email}
+                                  </a>
+                                </p>
+                              )}
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
                               <EscrowActions
                                 gigId={gig.id}
                                 applicationId={app.status === "applied" ? app.id : undefined}
@@ -162,6 +175,9 @@ export default async function DashboardPostedPage() {
                                 orderStatus={order?.status}
                                 gigStatus={gig.status}
                               />
+                              {app.status === "applied" && (
+                                <RejectButton applicationId={app.id} />
+                              )}
                             </div>
                           </div>
                         );

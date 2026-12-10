@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Header } from "@/components/Header";
 import { createServerClient } from "@/lib/supabase-server";
 
@@ -86,7 +87,7 @@ export default async function TalentPage({
                     </div>
                   )}
                   <div>
-                    <p className="text-lg font-black leading-tight">{p.name || "Student"}</p>
+                    <Link href={`/talent/${p.clerk_id}`} className="text-lg font-black leading-tight hover:underline">{p.name || "Student"}</Link>
                     <p className="text-sm font-bold">{p.college || "College not set"}</p>
                   </div>
                 </div>

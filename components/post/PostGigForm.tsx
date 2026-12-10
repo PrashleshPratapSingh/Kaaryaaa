@@ -16,6 +16,7 @@ type Draft = {
   deadline: string;
   description: string;
   skills: string;
+  references: string;
 };
 
 const emptyDraft: Draft = {
@@ -25,6 +26,7 @@ const emptyDraft: Draft = {
   deadline: "",
   description: "",
   skills: "",
+  references: "",
 };
 
 function errText(data: unknown, fallback: string): string {
@@ -220,6 +222,7 @@ export function PostGigForm({
           description: draft.description,
           skills: draft.skills.split(",").map((s) => s.trim()).filter(Boolean),
           photos: photoUrls,
+          reference_links: draft.references.split("\n").map((s) => s.trim()).filter(Boolean),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -382,6 +385,20 @@ export function PostGigForm({
             ))}
           </div>
         )}
+      </div>
+
+      <div>
+        <label htmlFor="gig-references" className="font-black">
+          Reference links (optional, one per line)
+        </label>
+        <textarea
+          id="gig-references"
+          rows={3}
+          value={draft.references}
+          onChange={(e) => set("references", e.target.value)}
+          placeholder={"Brief doc, brand assets, examples…\nhttps://drive.google.com/…"}
+          className="brutal-input mt-2 w-full px-4 py-3 font-medium outline-none"
+        />
       </div>
 
       {msg && <p className="font-bold text-red-600">{msg}</p>}

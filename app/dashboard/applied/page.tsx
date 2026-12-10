@@ -54,6 +54,23 @@ export default async function DashboardAppliedPage() {
   const apps = applications ?? [];
   const balance = profile?.wallet_balance ?? 0;
 
+  // Poster contact emails revealed only once escrow is funded (gig past open).
+  const posterIds = Array.from(
+    new Set(apps.map((a: any) => a.gig?.poster_id).filter(Boolean))
+  ) as string[];
+  let posterEmailById: Record<string, string> = {};
+  if (posterIds.length) {
+    const { data: posters } = await supabase
+      .from("profiles")
+      .select("clerk_id,email")
+      .in("clerk_id", posterIds);
+    posterEmailById = Object.fromEntries(
+      (posters ?? [])
+        .filter((p: any) => p.email)
+        .map((p: any) => [p.clerk_id, p.email])
+    );
+  }
+
   return (
     <>
       <Header />
@@ -122,6 +139,10 @@ export default async function DashboardAppliedPage() {
               const gig = app.gig;
               if (!gig) return null;
               const isExecutor = gig.executor_id === userId;
+              const posterEmail = posterEmailById[gig.poster_id];
+              const contactRevealed = ["in_progress", "delivered", "revision_requested", "completed"].includes(
+                gig.status
+              );
               return (
                 <section key={app.id} className="brutal-card p-6">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -137,6 +158,14 @@ export default async function DashboardAppliedPage() {
                   <p className="mt-1 text-sm font-bold uppercase">
                     Gig status: {gig.status}
                   </p>
+                  {contactRevealed && posterEmail && (
+                    <p className="mt-1 font-bold">
+                      Poster contact:{" "}
+                      <a className="underline" href={`mailto:${posterEmail}`}>
+                        {posterEmail}
+                      </a>
+                    </p>
+                  )}
 
                   {isExecutor && gig.status === "in_progress" && (
                     <DeliverForm gigId={gig.id} />

@@ -29,9 +29,9 @@ const features: Feature[] = [
   {
     icon: MessageCircle,
     color: "bg-white",
-    title: "High-Context Chat",
+    title: "Direct coordination",
     description:
-      "Real-time messaging with integrated voice notes, attachments, and gig context. No context switching needed.",
+      "Once escrow is funded, reach your counterparty directly by email — every gig detail stays tracked on your dashboard.",
   },
   {
     icon: Trophy,

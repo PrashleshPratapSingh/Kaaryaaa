@@ -29,7 +29,7 @@ const tabs: Tab[] = [
     title: "Chat",
     icon: MessageCircle,
     description:
-      "Discuss gig details, share voice notes, and iron out the specifics without leaving KaarYA.",
+      "Discuss gig details, agree the scope, and iron out the specifics directly with your counterparty.",
   },
   {
     title: "Portfolio",

@@ -93,7 +93,7 @@ export function Hero() {
           <div className="col-span-1 sm:col-span-2 bento-card bg-kaarya-cream">
             <div className="flex gap-1 mb-4 items-center">
               <span className="w-2 h-2 rounded-full bg-green-500" />
-              <span className="text-[10px] font-black uppercase">Live Chat</span>
+              <span className="text-[10px] font-black uppercase">Coordination</span>
             </div>
             <div className="bg-white p-2 text-[11px] font-bold mb-2 border border-black brutal-shadow">
               {'Rahul: "Did you like the latest draft?"'}

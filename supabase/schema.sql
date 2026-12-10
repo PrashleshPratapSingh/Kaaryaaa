@@ -40,6 +40,7 @@ create table if not exists gigs (
   description text not null,
   skills text[] default '{}',
   photos text[] default '{}',
+  reference_links text[] default '{}',
   status text default 'open' check (status in ('open','assigned','escrow_funded','in_progress','delivered','revision_requested','completed','cancelled')),
   deliverable_url text,
   delivery_note text,

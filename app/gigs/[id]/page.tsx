@@ -124,6 +124,21 @@ export default async function GigDetailPage({
           </div>
         )}
 
+        {Array.isArray(gig.reference_links) && gig.reference_links.length > 0 && (
+          <div className="brutal-card mt-4 p-6">
+            <h2 className="text-xl font-black mb-2">Reference links</h2>
+            <ul className="flex flex-col gap-1 font-medium">
+              {gig.reference_links.map((url: string) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="font-bold underline break-all">
+                    {url}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="brutal-card mt-4 p-6">
           <h2 className="text-xl font-black mb-2">About this gig</h2>
           <p className="whitespace-pre-wrap font-medium">{gig.description}</p>
@@ -144,7 +159,9 @@ export default async function GigDetailPage({
         <div className="brutal-card mt-4 p-6">
           <h2 className="text-xl font-black mb-1">Posted by</h2>
           <p className="font-medium">
-            <span className="font-bold">{poster?.name || "A student"}</span>
+            <Link href={`/talent/${gig.poster_id}`} className="font-bold underline">
+              {poster?.name || "A student"}
+            </Link>
             {poster?.college ? ` · ${poster.college}` : ""}
             {rating
               ? ` · ★ ${rating} (${poster?.rating_count ?? 0} reviews, ${poster?.gigs_done ?? 0} gigs done)`

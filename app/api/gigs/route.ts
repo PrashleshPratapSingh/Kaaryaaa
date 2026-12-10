@@ -86,6 +86,7 @@ export async function POST(req: Request) {
       description: parsed.data.description.trim().slice(0, 5000),
       skills: parsed.data.skills,
       photos: parsed.data.photos,
+      reference_links: parsed.data.reference_links,
       status: "open",
     })
     .select()
