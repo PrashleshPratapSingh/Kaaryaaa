@@ -27,7 +27,7 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-24 px-6 bg-kaarya-cream">
+    <section id="how-it-works" className="scroll-mt-24 py-24 px-6 bg-kaarya-cream">
       <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
         <div className="relative h-[600px] border-4 border-black brutal-shadow-lg rounded-3xl overflow-hidden bg-white">
           {/* plain img: matches original (referrerPolicy, picsum seed placeholder) */}

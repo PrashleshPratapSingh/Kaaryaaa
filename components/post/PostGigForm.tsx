@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const DRAFT_KEY = "kaarya:draft:gig";
@@ -53,13 +53,13 @@ export function PostGigForm({
   authed: boolean;
   clerkEnabled: boolean;
 }) {
+  const router = useRouter();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [loaded, setLoaded] = useState(false);
   const [restored, setRestored] = useState(false);
   const [today, setToday] = useState("");
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
-  const [publishedTitle, setPublishedTitle] = useState("");
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [photoConfirm, setPhotoConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -80,13 +80,13 @@ export function PostGigForm({
   }, []);
 
   useEffect(() => {
-    if (!loaded || publishedTitle) return;
+    if (!loaded) return;
     try {
       window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     } catch {
       // storage full/blocked: draft just won't persist
     }
-  }, [draft, loaded, publishedTitle]);
+  }, [draft, loaded]);
 
   useEffect(() => {
     return () => {
@@ -229,7 +229,10 @@ export function PostGigForm({
         } catch {
           // ignore
         }
-        setPublishedTitle(draft.title || "Untitled");
+        photos.forEach((p) => URL.revokeObjectURL(p.preview));
+        setPhotos([]);
+        router.push("/dashboard/posted");
+        router.refresh();
         return;
       }
       if (res.status === 403 && errText(data, "").startsWith("Complete profile")) {
@@ -248,34 +251,6 @@ export function PostGigForm({
     } finally {
       setLoading(false);
     }
-  }
-
-  if (publishedTitle) {
-    return (
-      <div className="brutal-card mt-6 p-6 md:p-8 text-center">
-        <h2 className="text-2xl font-black mb-2">Gig published</h2>
-        <p className="font-medium mb-6">“{publishedTitle}” is now open for applications.</p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link
-            href="/gigs"
-            className="brutal-btn rounded-xl bg-black px-6 py-3 font-bold text-white"
-          >
-            Browse gigs
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              setPublishedTitle("");
-              setDraft(emptyDraft);
-              setPhotos([]);
-            }}
-            className="brutal-btn rounded-xl bg-white px-6 py-3 font-bold"
-          >
-            Post another
-          </button>
-        </div>
-      </div>
-    );
   }
 
   return (

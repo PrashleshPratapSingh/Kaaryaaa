@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { archivoBlack, inter } from "@/lib/fonts";
+import { DoodleBackground } from "@/components/DoodleBackground";
 
 export const metadata: Metadata = {
   title: "KaarYA — Earn while you learn",
@@ -18,6 +19,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${archivoBlack.variable}`}>
       <body className="min-h-screen antialiased">
+        <DoodleBackground />
         {clerkKey ? (
           <ClerkProvider
             publishableKey={clerkKey}

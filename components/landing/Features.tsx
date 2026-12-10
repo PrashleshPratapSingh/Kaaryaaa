@@ -80,7 +80,7 @@ function FeatureCard({ icon: Icon, color, title, description }: Feature) {
 
 export function Features() {
   return (
-    <section id="features" className="py-24 px-6 bg-white border-y-4 border-black">
+    <section id="features" className="scroll-mt-24 py-24 px-6 bg-white border-y-4 border-black">
       <div className="max-w-7xl mx-auto">
         <div className="mb-20">
           <h2 className="font-archivo text-5xl md:text-7xl uppercase mb-6">

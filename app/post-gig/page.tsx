@@ -20,10 +20,7 @@ export default async function PostGigPage() {
     <>
       <Header />
       <main className="font-inter mx-auto max-w-3xl px-4 pt-8 pb-12">
-        <p className="inline-block rounded-full border-2 border-black bg-black px-3 py-1 text-xs font-bold uppercase text-white">
-          Web MVP
-        </p>
-        <h1 className="mt-3 text-4xl font-black">Post a gig</h1>
+        <h1 className="text-4xl font-black">Post a gig</h1>
         <p className="mt-1 font-medium">
           Fill it in first — your draft saves in this browser. You&apos;ll
           create your account at publish, then complete your profile once.

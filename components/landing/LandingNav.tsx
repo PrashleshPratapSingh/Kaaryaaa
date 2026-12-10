@@ -15,7 +15,7 @@ export function LandingNav() {
             K
           </div>
           <span className="font-archivo text-xl md:text-2xl tracking-tighter uppercase">
-            KaarYA
+            KAARYA
           </span>
         </div>
 
@@ -37,9 +37,6 @@ export function LandingNav() {
             className="font-bold uppercase text-sm hover:text-kaarya-purple transition-colors"
           >
             Sign in
-          </a>
-          <a href="/post-gig" className="brutal-btn py-2 text-xs">
-            Post a gig
           </a>
         </div>
 
@@ -81,13 +78,6 @@ export function LandingNav() {
               className="text-xl uppercase border-b-2 border-black pb-2"
             >
               Sign in
-            </a>
-            <a
-              href="/post-gig"
-              onClick={() => setOpen(false)}
-              className="brutal-btn w-full py-4 text-lg text-center"
-            >
-              Post a gig
             </a>
           </motion.div>
         )}

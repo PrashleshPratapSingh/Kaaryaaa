@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type Draft = { message: string; bid: string; days: string };
@@ -41,6 +41,7 @@ export function ApplyForm({
   clerkEnabled: boolean;
   isOwner: boolean;
 }) {
+  const router = useRouter();
   const applyPath = `/gigs/${gigId}/apply`;
   const empty: Draft = { message: "", bid: String(defaultBid), days: "3" };
   const [draft, setDraft] = useState<Draft>(empty);
@@ -48,7 +49,6 @@ export function ApplyForm({
   const [restored, setRestored] = useState(false);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState("");
-  const [sent, setSent] = useState(false);
 
   useEffect(() => {
     try {
@@ -67,13 +67,13 @@ export function ApplyForm({
   }, [gigId]);
 
   useEffect(() => {
-    if (!loaded || sent) return;
+    if (!loaded) return;
     try {
       window.localStorage.setItem(draftKey(gigId), JSON.stringify(draft));
     } catch {
       // ignore
     }
-  }, [draft, loaded, sent, gigId]);
+  }, [draft, loaded, gigId]);
 
   function saveDraftNow() {
     try {
@@ -109,7 +109,8 @@ export function ApplyForm({
         } catch {
           // ignore
         }
-        setSent(true);
+        router.push("/dashboard/applied");
+        router.refresh();
         return;
       }
       if (res.status === 403 && errText(data, "").startsWith("Complete profile")) {
@@ -141,22 +142,6 @@ export function ApplyForm({
     return (
       <div className="brutal-card mt-6 p-6 text-center">
         <p className="font-bold">Applications are closed for this gig.</p>
-      </div>
-    );
-  }
-  if (sent) {
-    return (
-      <div className="brutal-card mt-6 p-6 text-center">
-        <h2 className="text-2xl font-black mb-2">Application sent</h2>
-        <p className="font-medium mb-6">
-          The poster will review bids and fund escrow on accept.
-        </p>
-        <Link
-          href="/gigs"
-          className="brutal-btn inline-block rounded-xl bg-black px-6 py-3 font-bold text-white"
-        >
-          Browse more gigs
-        </Link>
       </div>
     );
   }
