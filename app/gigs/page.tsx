@@ -24,7 +24,8 @@ export default async function GigsPage({
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
 
   const hasDb = !!(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
   );
 
   let gigs: any[] = [];
@@ -124,6 +125,15 @@ export default async function GigsPage({
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {gigs.map((g) => (
                 <div key={g.id} className="brutal-card flex flex-col gap-2 p-5">
+                  {Array.isArray(g.photos) && g.photos[0] && (
+                    // plain img: public Storage URL
+                    <img
+                      src={g.photos[0]}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="-mx-5 -mt-5 mb-2 h-40 w-[calc(100%+2.5rem)] border-b-2 border-black object-cover"
+                    />
+                  )}
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full border-2 border-black bg-kaarya-yellow px-3 py-1 text-xs font-bold uppercase">
                       {g.category}

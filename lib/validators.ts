@@ -12,6 +12,7 @@ export const gigSchema = z.object({
     .refine((val) => val >= new Date().toISOString().slice(0, 10), "Deadline cannot be in the past"),
   description: z.string().min(20, "Add deliverables, size, refs").max(5000),
   skills: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+  photos: z.array(z.string().url().max(1000)).max(4).default([]),
 });
 
 export const applicationSchema = z.object({

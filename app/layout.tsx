@@ -16,7 +16,7 @@ export default function RootLayout({
 }) {
   const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
   return (
-    <html lang="en" className={`${inter.variable} ${archivoBlack.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${archivoBlack.variable}`}>
       <body className="min-h-screen antialiased">
         {clerkKey ? (
           <ClerkProvider

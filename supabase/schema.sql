@@ -39,6 +39,7 @@ create table if not exists gigs (
   deadline date not null,
   description text not null,
   skills text[] default '{}',
+  photos text[] default '{}',
   status text default 'open' check (status in ('open','assigned','escrow_funded','in_progress','delivered','revision_requested','completed','cancelled')),
   deliverable_url text,
   delivery_note text,
@@ -265,3 +266,13 @@ alter function public.deduct_user_balance(text, int) set search_path = public;
 alter function public.recompute_user_rating(text) set search_path = public;
 alter function public.apply_to_gig(uuid, text, text, int, int) set search_path = public;
 alter function public.submit_review(uuid, text, text, int, text) set search_path = public;
+
+-- Gig photos (migration 007): public bucket, read-only public policy.
+-- Uploads are server-mediated via service role (POST /api/uploads/gig-photos).
+insert into storage.buckets (id, name, public)
+values ('gig-photos', 'gig-photos', true)
+on conflict (id) do nothing;
+drop policy if exists "gig photos public read" on storage.objects;
+create policy "gig photos public read" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'gig-photos');

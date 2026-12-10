@@ -9,6 +9,8 @@ const isPublic = createRouteMatcher([
   "/post-gig",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/api/gigs(.*)",
+  "/api/cron(.*)",
   "/api/orders/webhook",
 ]);
 

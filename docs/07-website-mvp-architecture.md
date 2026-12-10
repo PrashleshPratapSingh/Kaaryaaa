@@ -27,16 +27,17 @@ Razorpay until the poster approves the work.
   (minus **12% platform fee**) to their KaarYA wallet. Cash-out is a manual
   UPI withdrawal request in v1.
 - **Links-only delivery in v1.** Deliverable = a URL (Drive/Behance/GitHub).
-  No file uploads, no in-app chat in MVP (see §9 scope cut).
+  Gig *post* photos are the one upload exception (Supabase Storage public
+  bucket, server-mediated — see §9). No in-app chat in MVP (see §9 scope cut).
 
 ## 2. Backend stack (locked for MVP)
 
 | Layer | Choice | Why / rules |
 |---|---|---|
-| App + API | **Next.js 14.2 App Router + TypeScript**, deployed on Vercel. Route Handlers under `app/api/` *are* the backend — no separate server. | One deploy, server components read DB directly, forms `fetch` the API. Split out only if chat/websockets/competing scale arrives post-MVP. |
+| App + API | **Next.js 15.5 App Router + TypeScript**, deployed on Vercel. Route Handlers under `app/api/` *are* the backend — no separate server. | One deploy, server components read DB directly, forms `fetch` the API. Split out only if chat/websockets/competing scale arrives post-MVP. |
 | Database | **Supabase Postgres** (fresh project, `supabase/schema.sql`) | Single source of truth. All access from server code. |
 | DB access | `lib/supabase-server.ts` — **service-role key, server-only**, bypasses RLS. `lib/supabase.ts` — anon client, public reads only, never writes. | Service-role key must never reach a `"use client"` file or `NEXT_PUBLIC_` var. RLS is deny-by-default (see §4.3). |
-| Auth | **Clerk** (`@clerk/nextjs` 5.7). `clerkMiddleware` protects non-public routes; handlers call `auth()` / `currentUser()`. | `profiles.clerk_id` (`user_xxx`) is the identity anchor everywhere. No custom JWT/password code. Email/phone OTP per Clerk dashboard config. |
+| Auth | **Clerk** (`@clerk/nextjs` 7, Core 3). `clerkMiddleware` protects non-public routes; handlers call `await auth()` / `await currentUser()`. | `profiles.clerk_id` (`user_xxx`) is the identity anchor everywhere. No custom JWT/password code. Email/phone OTP per Clerk dashboard config. |
 | Payments | **Razorpay Orders API** (server-side) + Checkout (browser). Webhook verifies signature, marks `funded`. | Amounts stored in **INR ints** in DB; converted to paise only at the Razorpay boundary (`lib/escrow.ts: toPaise`). |
 | Validation | **zod, single source** `lib/validators.ts` — same schemas in forms and handlers. | Every write validates with zod server-side; client validation is UX only. |
 | Money rules | `lib/escrow.ts` — `PLATFORM_FEE_PCT = 12`, `MIN_BUDGET = 100`, order state-transition map. | Fee/payout math only here. |
@@ -229,13 +230,15 @@ fill `.env.local` (gitignored) → restart dev → B-phases below.
 ## 9. MVP scope cut
 
 **In:** landing (done), auth, profile completion, post/apply with guest
-drafts, browse/detail/talent reads, escrow fund→deliver→release/refund,
+drafts, browse/detail/talent reads, gig post photos (Supabase Storage
+`gig-photos` public bucket, server-mediated upload, max 4 × 5MB), escrow
+fund→deliver→release/refund,
 reviews, portfolio-on-release, wallet balance + manual withdrawals,
 auto-release cron.
 
 **Out (post-MVP):** in-app chat — landing copy describes it, MVP ships
 without (coordination via dashboard notes/contact exchange);
-file uploads; college-email verification (free-text college v1);
+deliverable file uploads; college-email verification (free-text college v1);
 automated payouts; notifications; org accounts beyond `type` label.
 
 ## 10. Build phases against this architecture

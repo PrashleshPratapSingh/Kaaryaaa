@@ -9,7 +9,8 @@ export default async function TalentPage({
   const sp = await searchParams;
   const skill = (sp.skill ?? "").trim();
   const hasDb = !!(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
   );
 
   let profiles: any[] = [];

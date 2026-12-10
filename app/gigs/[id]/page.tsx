@@ -19,7 +19,8 @@ export default async function GigDetailPage({
 }) {
   const { id } = await params;
   const hasDb = !!(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
   );
 
   if (!hasDb) {
@@ -97,6 +98,31 @@ export default async function GigDetailPage({
             <p className="text-2xl font-black">{gig.applications_count ?? 0}</p>
           </div>
         </div>
+
+        {Array.isArray(gig.photos) && gig.photos.length > 0 && (
+          <div className="mt-4 flex flex-col gap-3">
+            {/* plain img: public Storage URLs */}
+            <img
+              src={gig.photos[0]}
+              alt={gig.title}
+              referrerPolicy="no-referrer"
+              className="h-80 w-full border-2 border-black object-cover"
+            />
+            {gig.photos.length > 1 && (
+              <div className="grid grid-cols-3 gap-3">
+                {gig.photos.slice(1).map((url: string) => (
+                  <img
+                    key={url}
+                    src={url}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="h-32 w-full border-2 border-black object-cover"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="brutal-card mt-4 p-6">
           <h2 className="text-xl font-black mb-2">About this gig</h2>
