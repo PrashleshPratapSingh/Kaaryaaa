@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { AuthButton } from "@/components/auth/AuthButton";
 
 export function Header() {
+  const hasClerkKey = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
   return (
     <header className="border-b-4 border-black bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
@@ -15,19 +17,29 @@ export function Header() {
         </Link>
         <nav className="flex items-center gap-2">
           <Link
-            href="/browse"
+            href="/gigs"
             className="hidden rounded-xl px-4 py-2 font-bold hover:underline sm:block"
           >
             Browse
           </Link>
           <Link
-            href="/org"
+            href="/dashboard/posted"
             className="hidden rounded-xl px-4 py-2 font-bold hover:underline sm:block"
           >
             Dashboard
           </Link>
+          {hasClerkKey ? (
+            <AuthButton />
+          ) : (
+            <Link
+              href="/sign-in"
+              className="brutal-btn rounded-xl bg-white px-4 py-2 font-bold"
+            >
+              Sign in
+            </Link>
+          )}
           <Link
-            href="/org/post-gig"
+            href="/post-gig"
             className="brutal-btn rounded-xl bg-black px-4 py-2 font-bold text-white"
           >
             + Post gig

@@ -10,6 +10,10 @@
         "headers": {
           "Authorization": "Bearer {env:SUPABASE_ACCESS_TOKEN}"
         }
+      },
+      "clerk": {
+        "type": "remote",
+        "url": "https://mcp.clerk.com/mcp"
       }
     }
   }

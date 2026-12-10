@@ -47,6 +47,7 @@ create table if not exists gigs (
   views_count int default 0,
   payment_id text,
   escrow_funded_at timestamptz,
+  delivered_at timestamptz,
   created_at timestamptz default now()
 );
 create index if not exists gigs_status_created_idx on gigs(status, created_at desc);
@@ -94,6 +95,7 @@ create table if not exists orders (
   status text default 'created' check (status in ('created','funded','released','refunded','failed')),
   razorpay_order_id text unique,
   razorpay_payment_id text,
+  razorpay_refund_id text,
   created_at timestamptz default now(),
   paid_at timestamptz,
   released_at timestamptz
@@ -138,10 +140,18 @@ returns void as $$
 $$ language sql;
 
 create or replace function deduct_user_balance(user_id text, amount int)
-returns void as $$
-  update profiles set wallet_balance = wallet_balance - amount
-  where clerk_id = user_id and wallet_balance >= amount;
-$$ language sql;
+returns boolean
+language sql
+as $$
+  with upd as (
+    update profiles
+       set wallet_balance = wallet_balance - amount
+     where clerk_id = user_id
+       and wallet_balance >= amount
+    returning clerk_id
+  )
+  select count(*) > 0 from upd;
+$$;
 
 -- RLS: deny-by-default, writes go through service-role in Route Handlers.
 alter table profiles enable row level security;
@@ -158,3 +168,100 @@ create policy "public read profiles" on profiles for select to anon, authenticat
 drop policy if exists "public read open gigs" on gigs;
 create policy "public read open gigs" on gigs for select to anon, authenticated using (true);
 -- applications / reviews / orders / portfolio / withdrawals: service-role only.
+
+-- Escrow hardening (docs/07 Batch 1; mirrors migrations/003_escrow_hardening.sql):
+-- exactly one live (created/funded) order per gig, one portfolio row per user+gig.
+create unique index if not exists orders_one_live_per_gig_idx
+  on orders (gig_id)
+  where status in ('created', 'funded');
+create unique index if not exists portfolio_user_gig_uidx
+  on portfolio_entries (user_id, gig_id);
+
+-- Atomic rating recompute (used by POST /api/reviews).
+create or replace function recompute_user_rating(user_id text)
+returns void as $$
+  update profiles set
+    rating_avg = coalesce((select round(avg(stars)::numeric, 2) from reviews where to_id = user_id), 5.0),
+    rating_count = (select count(*) from reviews where to_id = user_id)
+  where clerk_id = user_id;
+$$ language sql;
+
+-- Atomic apply: lock gig row, re-check open, insert application, increment count.
+-- Duplicate raises 23505 (-> 409); non-open raises GIG_NOT_OPEN; missing gig GIG_NOT_FOUND.
+create or replace function apply_to_gig(
+  p_gig_id uuid,
+  p_doer_id text,
+  p_message text,
+  p_bid int,
+  p_days int
+)
+returns setof applications
+language plpgsql
+as $$
+declare
+  v_status text;
+  v_row applications;
+begin
+  select status into v_status from gigs where id = p_gig_id for update;
+  if not found then
+    raise exception 'GIG_NOT_FOUND' using errcode = 'P0002';
+  end if;
+  if v_status <> 'open' then
+    raise exception 'GIG_NOT_OPEN' using errcode = 'P0001';
+  end if;
+
+  insert into applications (gig_id, doer_id, message, bid, days, status)
+  values (p_gig_id, p_doer_id, p_message, p_bid, p_days, 'applied')
+  returning * into v_row;
+
+  update gigs set applications_count = applications_count + 1 where id = p_gig_id;
+
+  return next v_row;
+  return;
+end;
+$$;
+
+-- Atomic review: insert + rating recompute in one transaction.
+-- Duplicate raises 23505 (-> 409).
+create or replace function submit_review(
+  p_gig_id uuid,
+  p_from_id text,
+  p_to_id text,
+  p_stars int,
+  p_comment text
+)
+returns setof reviews
+language plpgsql
+as $$
+declare
+  v_row reviews;
+  v_avg numeric;
+  v_count int;
+begin
+  insert into reviews (gig_id, from_id, to_id, stars, comment)
+  values (p_gig_id, p_from_id, p_to_id, p_stars, p_comment)
+  returning * into v_row;
+
+  select round(avg(stars)::numeric, 2), count(*)
+    into v_avg, v_count
+    from reviews
+   where to_id = p_to_id;
+
+  update profiles
+     set rating_avg = coalesce(v_avg, 5.0),
+         rating = v_avg,
+         rating_count = v_count
+   where clerk_id = p_to_id;
+
+  return next v_row;
+  return;
+end;
+$$;
+
+-- Pin search_path on all RPCs (Supabase advisor 0011; mirrors migrations/006).
+alter function public.increment_applications_count(uuid) set search_path = public;
+alter function public.add_user_earnings(text, int) set search_path = public;
+alter function public.deduct_user_balance(text, int) set search_path = public;
+alter function public.recompute_user_rating(text) set search_path = public;
+alter function public.apply_to_gig(uuid, text, text, int, int) set search_path = public;
+alter function public.submit_review(uuid, text, text, int, text) set search_path = public;

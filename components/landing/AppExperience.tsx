@@ -29,7 +29,7 @@ const tabs: Tab[] = [
     title: "Chat",
     icon: MessageCircle,
     description:
-      "Discuss gig details, share voice notes, and iron out the specifics without leaving the app.",
+      "Discuss gig details, share voice notes, and iron out the specifics without leaving KaarYA.",
   },
   {
     title: "Portfolio",
@@ -52,9 +52,9 @@ export function AppExperience() {
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-center">
           <div className="w-full lg:w-1/3 space-y-4 md:space-y-6">
             <h2 className="font-archivo text-3xl md:text-5xl uppercase mb-8 leading-tight">
-              The App
+              See it
               <br />
-              Experience
+              in action
             </h2>
             <div className="grid grid-cols-3 lg:grid-cols-1 gap-2 sm:gap-4 md:gap-6">
               {tabs.map(({ title, icon: Icon }, i) => (

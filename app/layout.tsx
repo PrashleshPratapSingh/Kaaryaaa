@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { archivoBlack, inter } from "@/lib/fonts";
 
 export const metadata: Metadata = {
-  title: "KaarYA — Get student work done",
+  title: "KaarYA — Earn while you learn",
   description:
-    "Organisations post micro-gigs. Verified Indian students deliver design, code, content, video. Escrow + portfolio proof.",
+    "India's first student-only gig marketplace. Post micro-gigs, get paid in escrow, build a verifiable portfolio — design, video, code, content.",
 };
 
 export default function RootLayout({
@@ -13,9 +14,23 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
   return (
     <html lang="en" className={`${inter.variable} ${archivoBlack.variable}`}>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        {clerkKey ? (
+          <ClerkProvider
+            publishableKey={clerkKey}
+            signInUrl="/sign-in"
+            signUpUrl="/sign-up"
+            afterSignOutUrl="/"
+          >
+            {children}
+          </ClerkProvider>
+        ) : (
+          children
+        )}
+      </body>
     </html>
   );
 }

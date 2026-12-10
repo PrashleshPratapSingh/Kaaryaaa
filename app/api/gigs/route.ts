@@ -23,7 +23,11 @@ export async function GET(req: Request) {
     .order("created_at", { ascending: false })
     .range(from, to);
   if (category && category !== "all") q = q.eq("category", category);
-  if (search) q = q.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
+  if (search) {
+    // Strip PostgREST filter syntax so user input cannot inject conditions.
+    const safe = search.replace(/[%_*,().\\]/g, "").slice(0, 100);
+    if (safe) q = q.or(`title.ilike.%${safe}%,description.ilike.%${safe}%`);
+  }
 
   const { data, error, count } = await q;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -37,12 +41,18 @@ export async function POST(req: Request) {
 
   const cu = await currentUser().catch(() => null);
   const clerkName = cu ? `${cu.firstName ?? ""} ${cu.lastName ?? ""}`.trim() : null;
-  const profile = await getOrCreateProfile(
-    userId,
-    clerkName || (cu?.username as string) || null,
-    cu?.emailAddresses?.[0]?.emailAddress ?? null,
-    cu?.imageUrl ?? null
-  );
+  let profile;
+  try {
+    profile = await getOrCreateProfile(
+      userId,
+      clerkName || (cu?.username as string) || null,
+      cu?.emailAddresses?.[0]?.emailAddress ?? null,
+      cu?.imageUrl ?? null
+    );
+  } catch (e) {
+    console.error("POST /api/gigs: profile load failed", e);
+    return NextResponse.json({ error: "Could not load profile" }, { status: 500 });
+  }
   if (!isProfileComplete(profile)) {
     return NextResponse.json(
       { error: "Complete profile first: college + at least 1 skill (PATCH /api/profiles/me)", profile },
@@ -50,11 +60,16 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
   const parsed = gigSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   try {
-    validateGigInput({ title: parsed.data.title, budget: parsed.data.budget });
+    validateGigInput({ title: parsed.data.title, budget: parsed.data.budget, skills: parsed.data.skills });
   } catch (e: unknown) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Invalid" }, { status: 400 });
   }
@@ -69,7 +84,7 @@ export async function POST(req: Request) {
       budget: parsed.data.budget,
       deadline: parsed.data.deadline,
       description: parsed.data.description.trim().slice(0, 5000),
-      skills: [],
+      skills: parsed.data.skills,
       status: "open",
     })
     .select()

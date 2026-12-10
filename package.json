@@ -10,13 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@clerk/nextjs": "^5.7.0",
+    "@clerk/nextjs": "^7.12.4",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.47.0",
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
     "lucide-react": "^0.546.0",
-    "next": "14.2.18",
+    "next": "^15.5.29",
     "razorpay": "^2.9.8",
     "react": "18.3.1",
     "react-dom": "18.3.1",

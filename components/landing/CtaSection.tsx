@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 
 export function CtaSection() {
   return (
@@ -17,18 +18,18 @@ export function CtaSection() {
             <span className="text-kaarya-yellow">start earning?</span>
           </h2>
           <div className="flex flex-col sm:flex-row justify-center gap-4 md:gap-6">
-            <button
-              type="button"
+            <Link
+              href="/post-gig"
               className="brutal-btn text-black text-lg md:text-xl px-8 md:px-12 py-4 md:py-6 w-full sm:w-auto"
             >
-              Get for iOS
-            </button>
-            <button
-              type="button"
+              Post a gig
+            </Link>
+            <Link
+              href="/gigs"
               className="brutal-btn text-black text-lg md:text-xl px-8 md:px-12 py-4 md:py-6 w-full sm:w-auto"
             >
-              Get for Android
-            </button>
+              Browse gigs
+            </Link>
           </div>
         </motion.div>
       </div>

@@ -32,9 +32,15 @@ export function LandingNav() {
           >
             How it works
           </a>
-          <button type="button" className="brutal-btn py-2 text-xs">
-            Download App
-          </button>
+          <a
+            href="/sign-in"
+            className="font-bold uppercase text-sm hover:text-kaarya-purple transition-colors"
+          >
+            Sign in
+          </a>
+          <a href="/post-gig" className="brutal-btn py-2 text-xs">
+            Post a gig
+          </a>
         </div>
 
         <button
@@ -69,9 +75,20 @@ export function LandingNav() {
             >
               How it works
             </a>
-            <button type="button" className="brutal-btn w-full py-4 text-lg">
-              Download App
-            </button>
+            <a
+              href="/sign-in"
+              onClick={() => setOpen(false)}
+              className="text-xl uppercase border-b-2 border-black pb-2"
+            >
+              Sign in
+            </a>
+            <a
+              href="/post-gig"
+              onClick={() => setOpen(false)}
+              className="brutal-btn w-full py-4 text-lg text-center"
+            >
+              Post a gig
+            </a>
           </motion.div>
         )}
       </AnimatePresence>

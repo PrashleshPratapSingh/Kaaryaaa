@@ -28,18 +28,24 @@ export function Hero() {
             instantly. Join the exclusive community of 100,000+ students.
           </p>
           <div className="flex flex-col sm:flex-row gap-4">
-            <div className="border-2 border-black p-4 flex flex-col items-center justify-center brutal-shadow w-full sm:w-44 hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all cursor-pointer bg-kaarya-yellow">
+            <a
+              href="/post-gig"
+              className="border-2 border-black p-4 flex flex-col items-center justify-center brutal-shadow w-full sm:w-44 hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all cursor-pointer bg-kaarya-yellow"
+            >
               <span className="text-[10px] font-black uppercase mb-1">
-                App Store
+                Need work done?
               </span>
-              <span className="font-black text-lg">GET IOS</span>
-            </div>
-            <div className="border-2 border-black p-4 flex flex-col items-center justify-center brutal-shadow w-full sm:w-44 hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all cursor-pointer bg-white">
+              <span className="font-black text-lg">POST A GIG</span>
+            </a>
+            <a
+              href="/gigs"
+              className="border-2 border-black p-4 flex flex-col items-center justify-center brutal-shadow w-full sm:w-44 hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all cursor-pointer bg-white"
+            >
               <span className="text-[10px] font-black uppercase mb-1">
-                Play Store
+                Want to earn?
               </span>
-              <span className="font-black text-lg">ANDROID</span>
-            </div>
+              <span className="font-black text-lg">BROWSE GIGS</span>
+            </a>
           </div>
         </motion.div>
 

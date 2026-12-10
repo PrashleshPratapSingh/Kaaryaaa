@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { createServerClient } from "@/lib/supabase-server";
 import { applicationSchema } from "@/lib/validators";
-import { getOrCreateProfile } from "@/lib/profiles";
+import { getOrCreateProfile, isProfileComplete } from "@/lib/profiles";
 
 // GET /api/applications?gig_id= (poster view) or ?mine=1 (doer view)
 export async function GET(req: Request) {
@@ -40,22 +40,40 @@ export async function GET(req: Request) {
   return NextResponse.json({ error: "Pass ?gig_id= or ?mine=1" }, { status: 400 });
 }
 
-// POST /api/applications — doer applies. Single-pick: one per gig, no self-apply, open only.
+// POST /api/applications — doer applies. Profile-gated; insert + count are
+// atomic via apply_to_gig RPC (also re-checks gig openness under lock).
 export async function POST(req: Request) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Login required" }, { status: 401 });
 
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
   const parsed = applicationSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
   const cu = await currentUser().catch(() => null);
-  await getOrCreateProfile(
-    userId,
-    cu ? `${cu.firstName ?? ""} ${cu.lastName ?? ""}`.trim() : null,
-    cu?.emailAddresses?.[0]?.emailAddress ?? null,
-    cu?.imageUrl ?? null
-  );
+  let profile;
+  try {
+    profile = await getOrCreateProfile(
+      userId,
+      cu ? `${cu.firstName ?? ""} ${cu.lastName ?? ""}`.trim() : null,
+      cu?.emailAddresses?.[0]?.emailAddress ?? null,
+      cu?.imageUrl ?? null
+    );
+  } catch (e) {
+    console.error("POST /api/applications: profile load failed", e);
+    return NextResponse.json({ error: "Could not load profile" }, { status: 500 });
+  }
+  if (!isProfileComplete(profile)) {
+    return NextResponse.json(
+      { error: "Complete profile first: college + at least 1 skill (PATCH /api/profiles/me)", profile },
+      { status: 403 }
+    );
+  }
 
   const supabase = createServerClient();
   const { data: gig } = await supabase
@@ -65,34 +83,27 @@ export async function POST(req: Request) {
     .single();
   if (!gig) return NextResponse.json({ error: "Gig not found" }, { status: 404 });
   if (gig.poster_id === userId) return NextResponse.json({ error: "Cannot apply to own gig" }, { status: 403 });
-  if (gig.status !== "open") return NextResponse.json({ error: `Gig is ${gig.status}, not accepting applications` }, { status: 400 });
+  if (gig.status !== "open") return NextResponse.json({ error: `Gig is ${gig.status}, not accepting applications` }, { status: 409 });
 
-  const { count } = await supabase
-    .from("applications")
-    .select("id", { count: "exact", head: true })
-    .eq("gig_id", parsed.data.gig_id)
-    .eq("doer_id", userId);
-  if ((count ?? 0) > 0) return NextResponse.json({ error: "Already applied" }, { status: 409 });
+  const { data, error } = await supabase.rpc("apply_to_gig", {
+    p_gig_id: parsed.data.gig_id,
+    p_doer_id: userId,
+    p_message: parsed.data.message,
+    p_bid: parsed.data.bid,
+    p_days: parsed.data.days,
+  });
+  if (error) {
+    if (error.code === "23505") return NextResponse.json({ error: "Already applied" }, { status: 409 });
+    if (error.message?.includes("GIG_NOT_OPEN")) {
+      return NextResponse.json({ error: "Gig not open" }, { status: 409 });
+    }
+    if (error.message?.includes("GIG_NOT_FOUND")) {
+      return NextResponse.json({ error: "Gig not found" }, { status: 404 });
+    }
+    console.error("POST /api/applications: apply_to_gig failed", error);
+    return NextResponse.json({ error: "Could not submit application" }, { status: 500 });
+  }
 
-  const { data, error } = await supabase
-    .from("applications")
-    .insert({
-      gig_id: parsed.data.gig_id,
-      doer_id: userId,
-      message: parsed.data.message,
-      bid: parsed.data.bid,
-      days: parsed.data.days,
-      status: "applied",
-    })
-    .select()
-    .single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  // best-effort count (mobile fire-and-forget RPC)
-  await supabase.rpc("increment_applications_count", { gig_id: parsed.data.gig_id }).then(
-    () => {},
-    () => {}
-  );
-
-  return NextResponse.json({ application: data }, { status: 201 });
+  const application = Array.isArray(data) ? data[0] : data;
+  return NextResponse.json({ application }, { status: 201 });
 }

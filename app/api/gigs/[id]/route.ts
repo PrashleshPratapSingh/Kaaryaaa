@@ -5,23 +5,30 @@ import { gigUpdateSchema } from "@/lib/validators";
 import { canMoveGig, type GigStatus } from "@/lib/gigs";
 
 // GET /api/gigs/[id] — public detail
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const supabase = createServerClient();
-  const { data, error } = await supabase.from("gigs").select("*").eq("id", params.id).single();
+  const { data, error } = await supabase.from("gigs").select("*").eq("id", id).single();
   if (error || !data) return NextResponse.json({ error: "Gig not found" }, { status: 404 });
   return NextResponse.json({ gig: data });
 }
 
 // PATCH /api/gigs/[id] { action } — role-checked transitions (mobile ALLOWED_TRANSITIONS)
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Login required" }, { status: 401 });
-  const body = await req.json();
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
   const parsed = gigUpdateSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
   const supabase = createServerClient();
-  const { data: gig } = await supabase.from("gigs").select("*").eq("id", params.id).single();
+  const { data: gig } = await supabase.from("gigs").select("*").eq("id", id).single();
   if (!gig) return NextResponse.json({ error: "Gig not found" }, { status: 404 });
 
   const isPoster = gig.poster_id === userId;
@@ -38,7 +45,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const { data: updated, error } = await supabase
       .from("gigs")
       .update({ status: to, ...extra })
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -48,6 +55,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   switch (action) {
     case "cancel":
       if (!isPoster) return NextResponse.json({ error: "Only poster can cancel" }, { status: 403 });
+      // Funded gigs must go through the refund endpoint, never a bare cancel.
+      if (["escrow_funded", "in_progress", "delivered", "revision_requested", "completed"].includes(gig.status)) {
+        return NextResponse.json(
+          { error: "Gig already funded — use the refund endpoint" },
+          { status: 409 }
+        );
+      }
       return setStatus("cancelled");
     case "start":
       // executor accepts assignment: assigned|escrow_funded -> in_progress
@@ -56,8 +70,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     case "deliver":
       if (!isDoer) return NextResponse.json({ error: "Only doer can deliver" }, { status: 403 });
       return setStatus("delivered", {
-        deliverable_url: parsed.data.deliverable_url ?? gig.deliverable_url,
+        deliverable_url: parsed.data.deliverable_url,
         delivery_note: parsed.data.note ?? gig.delivery_note,
+        delivered_at: new Date().toISOString(),
       });
     case "request-revision":
       if (!isPoster) return NextResponse.json({ error: "Only poster can request revision" }, { status: 403 });

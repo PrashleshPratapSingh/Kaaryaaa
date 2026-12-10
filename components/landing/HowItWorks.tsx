@@ -33,7 +33,7 @@ export function HowItWorks() {
           {/* plain img: matches original (referrerPolicy, picsum seed placeholder) */}
           <img
             src="https://picsum.photos/seed/karya_app/800/1200"
-            alt="App Usage"
+            alt="Student gig highlights"
             className="w-full h-full object-cover opacity-80"
             referrerPolicy="no-referrer"
           />

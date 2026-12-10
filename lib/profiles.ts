@@ -21,7 +21,7 @@ export interface Profile {
 
 export function isProfileComplete(p: Profile | null): boolean {
   if (!p) return false;
-  return !!(p.college?.trim() && p.skills && p.skills.length > 0);
+  return !!(p.college?.trim() && p.skills?.some((s) => s.trim().length > 0));
 }
 
 export async function getOrCreateProfile(
@@ -31,6 +31,7 @@ export async function getOrCreateProfile(
   avatarUrl?: string | null
 ): Promise<Profile> {
   const supabase = createServerClient();
+
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
@@ -52,7 +53,8 @@ export async function getOrCreateProfile(
     return data as Profile;
   }
 
-  // Create (mobile Step 2) — upsert so retries never crash
+  // Create (mobile Step 2) — ignoreDuplicates so a race/select-miss can
+  // never zero an existing profile's wallet/college/skills; re-select instead.
   const displayName = clerkName || clerkEmail?.split("@")[0] || "User";
   const row = {
     clerk_id: clerkId,
@@ -73,11 +75,11 @@ export async function getOrCreateProfile(
   };
   const { data: created, error: upsertError } = await supabase
     .from("profiles")
-    .upsert(row, { onConflict: "clerk_id" })
+    .upsert(row, { onConflict: "clerk_id", ignoreDuplicates: true })
     .select()
     .single();
   if (upsertError) {
-    // Race: fetch again
+    // Existing row was kept (duplicate) or a race happened: fetch again.
     const { data: retry } = await supabase
       .from("profiles")
       .select("*")
